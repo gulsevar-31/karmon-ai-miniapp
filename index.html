@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Karmon AI — Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #07090d;
+      --card: #11161f;
+      --card-2: #161d29;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f3f6fb;
+      --muted: #8e99ad;
+      --accent: #2563eb;
+      --green: #22c55e;
+      --red: #f87171;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px 16px 92px;
+      min-height: 100vh;
+    }
+
+    .app { max-width: 440px; margin: 0 auto; }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .brand { font-size: 20px; font-weight: 700; }
+    .badge {
+      background: rgba(22, 163, 74, 0.16);
+      color: #4ade80;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .tab-page { display: none; }
+    .tab-page.active { display: block; }
+
+    .hero-card {
+      background: linear-gradient(160deg, #0d233a 0%, #101722 70%);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .label {
+      font-size: 12px;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .balance { font-size: 32px; font-weight: 800; margin: 8px 0 16px; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .stat-box {
+      border-radius: 14px;
+      padding: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .stat-box.income { background: rgba(20, 83, 45, 0.45); }
+    .stat-box.expense { background: rgba(127, 29, 29, 0.35); }
+    .stat-title { font-size: 13px; color: #cbd5e1; margin-bottom: 6px; }
+    .stat-val { font-size: 20px; font-weight: 700; }
+
+    .section-title { font-size: 16px; font-weight: 700; margin: 16px 0 10px; }
+
+    .quick-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .action-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 12px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .circle-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .circle-icon.plus { border: 2px solid var(--green); color: var(--green); }
+    .circle-icon.minus { border: 2px solid var(--red); color: var(--red); }
+
+    .form-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-top: 12px;
+      display: none;
+    }
+
+    .form-card.active { display: block; }
+    .form-row { display: flex; flex-direction: column; gap: 10px; }
+
+    input, select {
+      width: 100%;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 15px;
+    }
+
+    .submit-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tx-list {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 6px 14px;
+    }
+
+    .tx-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tx-item:last-child { border-bottom: none; }
+    .tx-name { font-size: 15px; font-weight: 600; }
+    .tx-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .tx-amount.plus { color: var(--green); font-weight: 700; }
+    .tx-amount.minus { color: var(--red); font-weight: 700; }
+
+    .status-msg { font-size: 13px; color: #93c5fd; min-height: 18px; }
+
+    /* Diagramma va progress */
+    .donut-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 10px 0;
+    }
+
+    .donut {
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      background: conic-gradient(#2563eb 0% 100%);
+      display: grid;
+      place-items: center;
+      position: relative;
+    }
+
+    .donut::after {
+      content: "";
+      width: 104px;
+      height: 104px;
+      border-radius: 50%;
+      background: var(--card);
+    }
+
+    .donut-center {
+      position: absolute;
+      z-index: 2;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .donut-center strong {
+      display: block;
+      color: var(--text);
+      font-size: 15px;
+      margin-top: 2px;
+    }
+
+    .cat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    .cat-row:last-child { border-bottom: none; }
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 8px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: var(--card-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 12px 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--green);
+      transition: width 0.3s ease;
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .chip {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* Pastki navigatsiya */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #0b0f17;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 0 12px;
+      z-index: 20;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .nav-btn span.ico { font-size: 18px; }
+    .nav-btn.active { color: var(--green); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-bar">
+      <div class="brand">Karmon AI</div>
+      <div class="badge">Moliyaviy hisobchi</div>
+    </div>
+
+    <!-- 1. BOSH SAHIFA -->
+    <div id="page-home" class="tab-page active">
+      <div class="hero-card">
+        <div class="label">Umumiy balans</div>
+        <div class="balance" id="balance">0 so‘m</div>
+        <div class="stats-grid">
+          <div class="stat-box income">
+            <div class="stat-title">Kirim</div>
+            <div class="stat-val" id="income">0</div>
+          </div>
+          <div class="stat-box expense">
+            <div class="stat-title">Chiqim</div>
+            <div class="stat-val" id="expense">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">Tezkor amallar</div>
+      <div class="quick-actions">
+        <button class="action-btn" onclick="openForm('income')">
+          <span class="circle-icon plus">+</span>
+          <span>Kirim qo‘shish</span>
+        </button>
+        <button class="action-btn" onclick="openForm('expense')">
+          <span class="circle-icon minus">−</span>
+          <span>Chiqim qo‘shish</span>
+        </button>
+      </div>
+
+      <div class="form-card" id="txForm">
+        <div class="form-row">
+          <div id="formTitle" style="font-weight:700;">Yangi kirim</div>
+          <input type="number" id="amountInput" placeholder="Summa (masalan: 50000)" min="1" />
+          <input type="text" id="nameInput" placeholder="Nomi (masalan: Maosh yoki Ovqat)" />
+          <select id="catInput">
+            <option value="Ovqat">🍽 Ovqat</option>
+            <option value="Transport">🚕 Transport</option>
+            <option value="Xaridlar">🛍 Xaridlar</option>
+            <option value="Kommunal">🏠 Kommunal</option>
+            <option value="Maosh">💵 Maosh</option>
+            <option value="Boshqa">📦 Boshqa</option>
+          </select>
+          <button class="submit-btn" onclick="submitTx()">Saqlash</button>
+          <div class="status-msg" id="statusMsg"></div>
+        </div>
+      </div>
+
+      <div class="section-title">So‘nggi operatsiyalar</div>
+      <div class="tx-list" id="recentList">
+        <div class="tx-item"><span class="tx-name">Yuklanmoqda...</span></div>
+      </div>
+    </div>
+
+    <!-- 2. STATISTIKA VA DIAGRAMMA -->
+    <div id="page-stats" class="tab-page">
+      <div class="section-title">Xarajatlar taqsimoti (Diagramma)</div>
+      <div class="card">
+        <div class="donut-wrap">
+          <div class="donut" id="donutChart">
+            <div class="donut-center">
+              Jami chiqim
+              <strong id="donutTotal">0 so‘m</strong>
+            </div>
+          </div>
+        </div>
+        <div id="categoryBreakdown"></div>
+      </div>
+    </div>
+
+    <!-- 3. BYUDJET -->
+    <div id="page-budget" class="tab-page">
+      <div class="section-title">Oylik byudjet limiti</div>
+      <div class="card">
+        <div class="label">Joriy holat</div>
+        <div style="font-size:22px; font-weight:700; margin-top:6px;" id="budgetSummary">0 / 0 so‘m</div>
+        <div class="progress-track">
+          <div class="progress-fill" id="budgetBar"></div>
+        </div>
+        <div class="tx-sub" id="budgetPercent">Limit belgilanmagan</div>
+      </div>
+
+      <div class="card">
+        <div class="form-row">
+          <div style="font-weight:700;">Yangi oylik limit belgilash</div>
+          <input type="number" id="budgetInput" placeholder="Masalan: 3000000" min="0" />
+          <button class="submit-btn" onclick="saveBudget()">Limitni saqlash</button>
+          <div class="status-msg" id="budgetMsg"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. TARIX -->
+    <div id="page-history" class="tab-page">
+      <div class="section-title">Barcha operatsiyalar tarixi</div>
+      <div class="filter-row">
+        <button class="chip active" onclick="setFilter('all', this)">Barchasi</button>
+        <button class="chip" onclick="setFilter('income', this)">Kirimlar</button>
+        <button class="chip" onclick="setFilter('expense', this)">Chiqimlar</button>
+      </div>
+      <div class="tx-list" id="historyList"></div>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('home', this)">
+      <span class="ico">🏠</span><span>Bosh sahifa</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('stats', this)">
+      <span class="ico">📊</span><span>Statistika</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('budget', this)">
+      <span class="ico">💰</span><span>Byudjet</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('history', this)">
+      <span class="ico">📜</span><span>Tarix</span>
+    </button>
+  </div>
+
+  <script>
+    const API_BASE = "http://127.0.0.1:8000";
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) tg.ready();
+
+    const userId = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && String(tg.initDataUnsafe.user.id)) || "12345";
+    let currentType = "income";
+    let historyFilter = "all";
+    let cachedData = { balance: 0, income: 0, expense: 0, budget_limit: 0, incomes: [], expenses: [] };
+
+    const COLORS = ["#2563eb", "#22c55e", "#f59e0b", "#ec4899", "#8b5cf6", "#06b6d4"];
+
+    function fmt(num) {
+      return Number(num || 0).toLocaleString("ru-RU").replace(/,/g, " ");
+    }
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll(".tab-page").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(`page-${tab}`).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    function openForm(type) {
+      currentType = type;
+      document.getElementById("statusMsg").textContent = "";
+      document.getElementById("formTitle").textContent = type === "income" ? "Yangi kirim qo‘shish" : "Yangi chiqim qo‘shish";
+      document.getElementById("catInput").value = type === "income" ? "Maosh" : "Ovqat";
+      document.getElementById("txForm").classList.add("active");
+      document.getElementById("amountInput").focus();
+    }
+
+    function renderTxRow(item) {
+      return `
+        <div class="tx-item">
+          <div>
+            <div class="tx-name">${item.nom || "Operatsiya"}</div>
+            <div class="tx-sub">${item.kategoriya || "Boshqa"} • ${item.sana || ""}</div>
+          </div>
+          <span class="tx-amount ${item.type === "income" ? "plus" : "minus"}">
+            ${item.type === "income" ? "+" : "−"}${fmt(item.summa)} so‘m
+          </span>
+        </div>
+      `;
+    }
+
+    function renderStats() {
+      const expenses = cachedData.expenses || [];
+      const total = expenses.reduce((s, x) => s + Number(x.summa || 0), 0);
+      document.getElementById("donutTotal").textContent = `${fmt(total)} so‘m`;
+
+      const byCat = {};
+      expenses.forEach(x => {
+        const key = x.kategoriya || x.nom || "Boshqa";
+        byCat[key] = (byCat[key] || 0) + Number(x.summa || 0);
+      });
+
+      const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+      const donut = document.getElementById("donutChart");
+      const box = document.getElementById("categoryBreakdown");
+
+      if (!entries.length || total <= 0) {
+        donut.style.background = "conic-gradient(#1f2937 0% 100%)";
+        box.innerHTML = `<div class="tx-sub" style="text-align:center;">Hozircha chiqimlar statistikasi yo‘q</div>`;
+        return;
+      }
+
+      let acc = 0;
+      const stops = [];
+      box.innerHTML = entries.map(([cat, val], idx) => {
+        const color = COLORS[idx % COLORS.length];
+        const pct = Math.round((val / total) * 100);
+        const start = acc;
+        acc += (val / total) * 100;
+        stops.push(`${color} ${start.toFixed(1)}% ${acc.toFixed(1)}%`);
+        return `
+          <div class="cat-row">
+            <div><span class="dot" style="background:${color}"></span>${cat} (${pct}%)</div>
+            <strong>${fmt(val)} so‘m</strong>
+          </div>
+        `;
+      }).join("");
+
+      donut.style.background = `conic-gradient(${stops.join(", ")})`;
+    }
+
+    function renderBudget() {
+      const limit = Number(cachedData.budget_limit || 0);
+      const spent = Number(cachedData.expense || 0);
+      document.getElementById("budgetSummary").textContent = `${fmt(spent)} / ${fmt(limit)} so‘m`;
+
+      const bar = document.getElementById("budgetBar");
+      const info = document.getElementById("budgetPercent");
+
+      if (limit <= 0) {
+        bar.style.width = "0%";
+        info.textContent = "Oylik limit belgilanmagan";
+        return;
+      }
+
+      const pct = Math.min(100, Math.round((spent / limit) * 100));
+      bar.style.width = `${pct}%`;
+      bar.style.background = pct >= 90 ? "var(--red)" : pct >= 70 ? "#f59e0b" : "var(--green)";
+      info.textContent = `Oylik limitning ${pct}% qismi sarflandi`;
+    }
+
+    function setFilter(filter, btn) {
+      historyFilter = filter;
+      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      btn.classList.add("active");
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const all = [
+        ...(cachedData.incomes || []).map(x => ({ ...x, type: "income" })),
+        ...(cachedData.expenses || []).map(x => ({ ...x, type: "expense" }))
+      ].reverse();
+
+      const filtered = historyFilter === "all" ? all : all.filter(x => x.type === historyFilter);
+      const list = document.getElementById("historyList");
+      list.innerHTML = filtered.length
+        ? filtered.map(renderTxRow).join("")
+        : `<div class="tx-item"><span class="tx-name">Operatsiyalar topilmadi</span></div>`;
+    }
+
+    async function loadDashboard() {
+      try {
+        const res = await fetch(`${API_BASE}/api/dashboard/${encodeURIComponent(userId)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        cachedData = await res.json();
+
+        document.getElementById("balance").textContent = `${fmt(cachedData.balance)} so‘m`;
+        document.getElementById("income").textContent = fmt(cachedData.income);
+        document.getElementById("expense").textContent = fmt(cachedData.expense);
+
+        const recent = [
+          ...(cachedData.incomes || []).map(x => ({ ...x, type: "income" })),
+          ...(cachedData.expenses || []).map(x => ({ ...x, type: "expense" }))
+        ].slice(-5).reverse();
+
+        document.getElementById("recentList").innerHTML = recent.length
+          ? recent.map(renderTxRow).join("")
+          : `<div class="tx-item"><span class="tx-name">Hozircha operatsiyalar yo‘q</span></div>`;
+
+        renderStats();
+        renderBudget();
+        renderHistory();
+      } catch (err) {
+        document.getElementById("recentList").innerHTML =
+          `<div class="tx-item"><span class="tx-name">API xatosi: ${err.message}</span></div>`;
+      }
+    }
+
+    async function submitTx() {
+      const amount = Number(document.getElementById("amountInput").value);
+      const name = document.getElementById("nameInput").value.trim();
+      const category = document.getElementById("catInput").value;
+      const msg = document.getElementById("statusMsg");
+
+      if (!amount || amount <= 0 || !name) {
+        msg.textContent = "Summa va nomini to‘g‘ri kiriting.";
+        return;
+      }
+
+      const endpoint = currentType === "income" ? "/api/income" : "/api/expense";
+      try {
+        const res = await fetch(`${API_BASE}${endpoint}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user_id: userId, amount, name, category })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        document.getElementById("amountInput").value = "";
+        document.getElementById("nameInput").value = "";
+        msg.textContent = "Saqlandi!";
+        await loadDashboard();
+      } catch (err) {
+        msg.textContent = `Saqlashda xato: ${err.message}`;
+      }
+    }
+
+    async function saveBudget() {
+      const limit = Number(document.getElementById("budgetInput").value);
+      const msg = document.getElementById("budgetMsg");
+      if (isNaN(limit) || limit < 0) {
+        msg.textContent = "To‘g‘ri summa kiriting.";
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/api/budget`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user_id: userId, limit })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        msg.textContent = "Oylik limit saqlandi!";
+        await loadDashboard();
+      } catch (err) {
+        msg.textContent = `Xato: ${err.message}`;
+      }
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html> 
